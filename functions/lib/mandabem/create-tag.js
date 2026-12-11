@@ -1,7 +1,7 @@
 const { logger } = require('firebase-functions')
 const axios = require('axios')
 const qs = require('querystring')
-const { debugAxiosError, correiosServices } = require('../util')
+const { debugAxiosError } = require('../util')
 
 module.exports = ({ appSdk, storeId, auth }, {
   mandaBemId,
@@ -17,14 +17,16 @@ module.exports = ({ appSdk, storeId, auth }, {
     ref_id: order.number || order._id
   }
   if (order.items) {
-    // PHP-style array fields, qs.stringify does not serialize arrays of objects
-    order.items.forEach((item, i) => {
-      _data[`produtos[${i}][nome]`] = item.name
-      _data[`produtos[${i}][quantidade]`] = item.quantity
-      _data[`produtos[${i}][preco]`] = item.final_price || item.price
-    })
+    _data.produtos = order.items.map(item => ({
+      nome: item.name,
+      quantidade: item.quantity,
+      preco: item.final_price || item.price
+    }))
   }
   const buyer = order.buyers && order.buyers[0]
+  if (buyer && buyer.registry_type === 'p' && buyer.doc_number) {
+    _data.cpf_destinatario = buyer.doc_number.replace(/\D/g, '')
+  }
 
   const requests = []
   if (order.shipping_lines) {
@@ -40,19 +42,10 @@ module.exports = ({ appSdk, storeId, auth }, {
           }
         }
         data.forma_envio = shippingLine.app.service_name
-        if (
-          buyer?.doc_number &&
-          (buyer.registry_type === 'p' || !correiosServices.includes(data.forma_envio))
-        ) {
-          // Correios accepts CPF only, carriers (Loggi/Jadlog) also need the CNPJ
-          data.cpf_destinatario = buyer.doc_number.replace(/\D/g, '')
-        }
         switch (data.forma_envio) {
           case 'PAC':
           case 'SEDEX':
           case 'PACMINI':
-          case 'LOGGI':
-          case 'JADLOG_EXP':
             data.destinatario = shippingLine.to.name
             data.cep = shippingLine.to.zip.replace(/\D/g, '')
             data.logradouro = shippingLine.to.street
@@ -68,8 +61,8 @@ module.exports = ({ appSdk, storeId, auth }, {
               data.peso = !unit || unit === 'kg'
                 ? value
                 : unit === 'g'
-                  ? value / 1000
-                  : value / 1000000
+                  ? value * 1000
+                  : value * 1000000
               data.altura = 2
               data.largura = 11
               data.comprimento = 16

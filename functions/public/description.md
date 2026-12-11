@@ -1,6 +1,6 @@
 # Manda Bem
 
-Intermediação de frete dos Correios (PAC/SEDEX/PACMINI) e das transportadoras Loggi e Jadlog com valores mais acessíveis via [Manda Bem](https://www.mandabem.com.br/):
+Intermediação de frete dos Correios (PAC/SEDEX/PACMINI) com valores mais acessíveis via [Manda Bem](https://www.mandabem.com.br/):
 
 - Cálculo de frete consumindo o webservice do Manda Bem;
 - Permite configuração de regras de envio para aplicação de frete grátis, com desconto, valor adicional ou fixo por região (faixa de CEP), código de serviço e/ou valor da compra;

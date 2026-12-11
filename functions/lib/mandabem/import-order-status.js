@@ -1,7 +1,6 @@
 const logger = require('firebase-functions/logger')
 const axios = require('axios')
 const qs = require('querystring')
-const { getServiceCarrier } = require('../util')
 
 const parseMandabemStatus = (status) => {
   if (/entregue/i.test(status)) return 'delivered'
@@ -17,23 +16,13 @@ module.exports = async (
 ) => {
   const { number } = order
   logger.info(`Tracking #${storeId} ${number}`)
-  const shippingLine = order.shipping_lines?.find(({ flags }) => {
-    return flags?.find((flag) => flag.startsWith('mandabem-'))
-  })
-  const carrier = getServiceCarrier(shippingLine?.app?.service_name)
-  const params = {
-    ref_id: number,
-    plataforma_id: mandaBemId,
-    plataforma_chave: mandaBemKey
-  }
-  if (carrier.slug) {
-    // `loggi` or `jadlog`, unset for Correios
-    // https://mandabem.com.br/documentacao
-    params.transportadora = carrier.slug
-  }
   const { data } = await axios.post(
     'https://mandabem.com.br/ws/envio',
-    qs.stringify(params),
+    qs.stringify({
+      ref_id: number,
+      plataforma_id: mandaBemId,
+      plataforma_chave: mandaBemKey
+    }),
     {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded'
@@ -52,6 +41,9 @@ module.exports = async (
     })
     return
   }
+  const shippingLine = order.shipping_lines?.find(({ flags }) => {
+    return flags?.find((flag) => flag.startsWith('mandabem-'))
+  })
   if (status && status !== order.fulfillment_status?.current) {
     await appSdk.apiRequest(
       storeId,
@@ -79,7 +71,7 @@ module.exports = async (
       trackingCodes.push({
         tag: 'mandabem',
         code: trackingId,
-        link: carrier.trackingLink
+        link: 'https://rastreamento.correios.com.br/app/index.php'
       })
       await appSdk.apiRequest(
         storeId,
