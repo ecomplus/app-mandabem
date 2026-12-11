@@ -1,6 +1,9 @@
 const axios = require('axios')
 const qs = require('querystring')
-const { getBestPackage } = require('../../../lib/util')
+const {
+  getBestPackage,
+  getServiceCarrier
+} = require('../../../lib/util')
 
 exports.post = ({ appSdk }, req, res) => {
   /**
@@ -238,7 +241,7 @@ exports.post = ({ appSdk }, req, res) => {
             result = data
           }
           if (result && result.resultado && result.resultado[servico]) {
-            const { valor, prazo } = result.resultado[servico]
+            const { valor, prazo, name } = result.resultado[servico]
             const price = parseFloat(valor)
 
             // parse to E-Com Plus shipping line object
@@ -334,7 +337,8 @@ exports.post = ({ appSdk }, req, res) => {
             }
 
             // push shipping service object to response
-            let label = servico
+            // carriers return a display name, eg.: 'Loggi Express'
+            let label = name || servico
             if (Array.isArray(appData.services)) {
               for (let i = 0; i < appData.services.length; i++) {
                 const service = appData.services[i]
@@ -345,7 +349,7 @@ exports.post = ({ appSdk }, req, res) => {
             }
             response.shipping_services.push({
               label,
-              carrier: 'Correios (Manda Bem)',
+              carrier: `${getServiceCarrier(servico).name} (Manda Bem)`,
               service_name: servico,
               shipping_line: shippingLine
             })
