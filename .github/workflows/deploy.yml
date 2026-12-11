@@ -21,15 +21,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Setup Node
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v4
         with:
-          node-version: '20.20.2'
+          node-version: '22'
 
       - name: Cache dependencies
-        uses: actions/cache@v2
+        uses: actions/cache@v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
@@ -58,7 +58,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Write README with base URI
         env:
@@ -79,7 +79,7 @@ jobs:
           git config --local user.email 'action@github.com'
           git config --local user.name 'GitHub Action'
           git add ./assets/
-          (git diff-index --quiet HEAD && echo "::set-output name=diff::0") || echo "::set-output name=diff::1"
+          (git diff-index --quiet HEAD && echo "diff=0" >> "$GITHUB_OUTPUT") || echo "diff=1" >> "$GITHUB_OUTPUT"
         id: git_diff
 
       - name: Commit local file changes
@@ -99,19 +99,19 @@ jobs:
           APP_CHANGED: ${{ steps.git_diff.outputs.diff }}
         run: |
           CAN_PUBLISH=$(node -p "!(/-/.test(require('./package.json').version)) && process.env.APP_CHANGED")
-          echo "::set-output name=publish::$CAN_PUBLISH"
+          echo "publish=$CAN_PUBLISH" >> "$GITHUB_OUTPUT"
         id: pkg_version
 
       - name: Setup Node
         if: steps.pkg_version.outputs.publish == 1
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v4
         with:
-          node-version: '20.20.2'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org/'
 
       - name: Cache dependencies
         if: steps.pkg_version.outputs.publish == 1
-        uses: actions/cache@v2
+        uses: actions/cache@v4
         with:
           path: ~/.npm
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
