@@ -123,6 +123,11 @@ exports.post = ({ appSdk }, req, res) => {
         })
       })
     }
+    if (!serviceNames.length) {
+      // all services disabled for this destination
+      res.send(response)
+      return
+    }
 
     // optional params to Correios services
     let secureValue = 0
@@ -337,8 +342,10 @@ exports.post = ({ appSdk }, req, res) => {
             }
 
             // push shipping service object to response
+            const carrier = getServiceCarrier(servico)
             // carriers return a display name, eg.: 'Loggi Express'
-            let label = name || servico
+            // Correios services keep the service code as default label
+            let label = (carrier.slug && name) || servico
             if (Array.isArray(appData.services)) {
               for (let i = 0; i < appData.services.length; i++) {
                 const service = appData.services[i]
@@ -349,7 +356,7 @@ exports.post = ({ appSdk }, req, res) => {
             }
             response.shipping_services.push({
               label,
-              carrier: `${getServiceCarrier(servico).name} (Manda Bem)`,
+              carrier: `${carrier.name} (Manda Bem)`,
               service_name: servico,
               shipping_line: shippingLine
             })
