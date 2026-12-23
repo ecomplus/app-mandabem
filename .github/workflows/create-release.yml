@@ -12,13 +12,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Get semver number
         id: get_semver
         env:
           TAG_NAME: ${{ github.ref }}
-        run: echo "::set-output name=num::${TAG_NAME:11}"
+        run: echo "num=${TAG_NAME:11}" >> "$GITHUB_OUTPUT"
 
       - name: Create release on GitHub API
         id: create_release

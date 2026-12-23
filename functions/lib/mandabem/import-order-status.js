@@ -1,8 +1,11 @@
 const logger = require('firebase-functions/logger')
 const axios = require('axios')
 const qs = require('querystring')
+const { getServiceCarrier } = require('../util')
 
 const parseMandabemStatus = (status) => {
+  // eg.: 'Não entregue - destinatário ausente', still with the carrier
+  if (/n[aã]o\s+entregue/i.test(status)) return 'shipped'
   if (/entregue/i.test(status)) return 'delivered'
   if (/encaminhado/i.test(status)) return 'shipped'
   if (/enviado/i.test(status)) return 'shipped'
@@ -16,13 +19,23 @@ module.exports = async (
 ) => {
   const { number } = order
   logger.info(`Tracking #${storeId} ${number}`)
+  const shippingLine = order.shipping_lines?.find(({ flags }) => {
+    return flags?.find((flag) => flag.startsWith('mandabem-'))
+  })
+  const carrier = getServiceCarrier(shippingLine?.app?.service_name)
+  const params = {
+    ref_id: number,
+    plataforma_id: mandaBemId,
+    plataforma_chave: mandaBemKey
+  }
+  if (carrier.slug) {
+    // `loggi` or `jadlog`, unset for Correios
+    // https://mandabem.com.br/documentacao
+    params.transportadora = carrier.slug
+  }
   const { data } = await axios.post(
     'https://mandabem.com.br/ws/envio',
-    qs.stringify({
-      ref_id: number,
-      plataforma_id: mandaBemId,
-      plataforma_chave: mandaBemKey
-    }),
+    qs.stringify(params),
     {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded'
@@ -33,18 +46,15 @@ module.exports = async (
   const trackingResult = typeof data === 'string'
     ? JSON.parse(data)
     : (data || {})
-  const status = parseMandabemStatus(trackingResult?.resultado?.dados?.status)
+  const trackingData = trackingResult?.resultado?.dados
+  const status = parseMandabemStatus(trackingData?.status)
   if (status === null) {
+    // unknown status text (eg.: from Loggi/Jadlog), still save the tracking code below
     logger.warn(`No parsed fulfillment status for #${storeId} ${number}`, {
       trackingResult,
       data
     })
-    return
-  }
-  const shippingLine = order.shipping_lines?.find(({ flags }) => {
-    return flags?.find((flag) => flag.startsWith('mandabem-'))
-  })
-  if (status && status !== order.fulfillment_status?.current) {
+  } else if (status && status !== order.fulfillment_status?.current) {
     await appSdk.apiRequest(
       storeId,
       `/orders/${order._id}/fulfillments.json`,
@@ -59,8 +69,8 @@ module.exports = async (
     )
     logger.info(`#${storeId} ${number} updated to ${status}`)
   }
-  const trackingId = trackingResult.resultado.dados.etiqueta
-  if (trackingId && !trackingId.includes(' ')) {
+  const trackingId = trackingData?.etiqueta && String(trackingData.etiqueta).trim()
+  if (shippingLine && trackingId && !trackingId.includes(' ')) {
     const trackingCodes = shippingLine.tracking_codes?.filter(({ code }) => {
       return code.toLowerCase() !== 'aguardando postagem'
     }) || []
@@ -71,7 +81,7 @@ module.exports = async (
       trackingCodes.push({
         tag: 'mandabem',
         code: trackingId,
-        link: 'https://rastreamento.correios.com.br/app/index.php'
+        link: carrier.trackingLink
       })
       await appSdk.apiRequest(
         storeId,

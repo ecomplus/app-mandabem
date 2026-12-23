@@ -38,7 +38,32 @@ const debugAxiosError = error => {
   logger.error(err)
 }
 
+// Manda Bem services by carrier other than Correios, all quoted on `valor_envio`
+const carriers = {
+  LOGGI: {
+    name: 'Loggi',
+    slug: 'loggi',
+    trackingLink: 'https://www.loggi.com/rastreador/'
+  },
+  JADLOG_EXP: {
+    name: 'Jadlog',
+    slug: 'jadlog',
+    trackingLink: 'https://www.jadlog.com.br/jadlog/tracking'
+  }
+}
+
+const getServiceCarrier = (serviceName) => {
+  if (carriers[serviceName]) {
+    return carriers[serviceName]
+  }
+  return {
+    name: 'Correios',
+    trackingLink: 'https://rastreamento.correios.com.br/app/index.php'
+  }
+}
+
 module.exports = {
   getBestPackage,
-  debugAxiosError
+  debugAxiosError,
+  getServiceCarrier
 }

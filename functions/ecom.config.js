@@ -215,10 +215,12 @@ const app = {
               enum: [
                 'PAC',
                 'SEDEX',
-                'PACMINI'
+                'PACMINI',
+                'LOGGI',
+                'JADLOG_EXP'
               ],
               default: 'PAC',
-              title: 'Serviço dos Correios'
+              title: 'Serviço de entrega'
             },
             zip_range: {
               title: 'Faixa de CEP',
@@ -282,7 +284,7 @@ const app = {
     services: {
       schema: {
         title: 'Serviços de entrega via Mandabem',
-        description: 'Configuração opcional de serviços, por padrão serão utilizados PAC e SEDEX',
+        description: 'Configuração opcional de serviços, por padrão serão utilizados PAC e SEDEX. Para usar só transportadoras (Loggi/Jadlog), liste apenas elas',
         type: 'array',
         maxItems: 6,
         items: {
@@ -303,10 +305,12 @@ const app = {
               enum: [
                 'PAC',
                 'SEDEX',
-                'PACMINI'
+                'PACMINI',
+                'LOGGI',
+                'JADLOG_EXP'
               ],
               default: 'PAC',
-              title: 'Serviço dos Correios'
+              title: 'Serviço de entrega'
             }
           }
         }
@@ -329,10 +333,12 @@ const app = {
               enum: [
                 'PAC',
                 'SEDEX',
-                'PACMINI'
+                'PACMINI',
+                'LOGGI',
+                'JADLOG_EXP'
               ],
               default: 'PAC',
-              title: 'Serviço dos Correios'
+              title: 'Serviço de entrega'
             },
             zip_range: {
               title: 'Faixa de CEP',

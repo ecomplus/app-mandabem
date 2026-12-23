@@ -1,6 +1,9 @@
 const axios = require('axios')
 const qs = require('querystring')
-const { getBestPackage } = require('../../../lib/util')
+const {
+  getBestPackage,
+  getServiceCarrier
+} = require('../../../lib/util')
 
 exports.post = ({ appSdk }, req, res) => {
   /**
@@ -120,6 +123,11 @@ exports.post = ({ appSdk }, req, res) => {
         })
       })
     }
+    if (!serviceNames.length) {
+      // all services disabled for this destination
+      res.send(response)
+      return
+    }
 
     // optional params to Correios services
     let secureValue = 0
@@ -238,7 +246,7 @@ exports.post = ({ appSdk }, req, res) => {
             result = data
           }
           if (result && result.resultado && result.resultado[servico]) {
-            const { valor, prazo } = result.resultado[servico]
+            const { valor, prazo, name } = result.resultado[servico]
             const price = parseFloat(valor)
 
             // parse to E-Com Plus shipping line object
@@ -334,7 +342,10 @@ exports.post = ({ appSdk }, req, res) => {
             }
 
             // push shipping service object to response
-            let label = servico
+            const carrier = getServiceCarrier(servico)
+            // carriers return a display name, eg.: 'Loggi Express'
+            // Correios services keep the service code as default label
+            let label = (carrier.slug && name) || servico
             if (Array.isArray(appData.services)) {
               for (let i = 0; i < appData.services.length; i++) {
                 const service = appData.services[i]
@@ -345,7 +356,7 @@ exports.post = ({ appSdk }, req, res) => {
             }
             response.shipping_services.push({
               label,
-              carrier: 'Correios (Manda Bem)',
+              carrier: `${carrier.name} (Manda Bem)`,
               service_name: servico,
               shipping_line: shippingLine
             })
