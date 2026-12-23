@@ -4,6 +4,8 @@ const qs = require('querystring')
 const { getServiceCarrier } = require('../util')
 
 const parseMandabemStatus = (status) => {
+  // eg.: 'Não entregue - destinatário ausente', still with the carrier
+  if (/n[aã]o\s+entregue/i.test(status)) return 'shipped'
   if (/entregue/i.test(status)) return 'delivered'
   if (/encaminhado/i.test(status)) return 'shipped'
   if (/enviado/i.test(status)) return 'shipped'
@@ -44,15 +46,15 @@ module.exports = async (
   const trackingResult = typeof data === 'string'
     ? JSON.parse(data)
     : (data || {})
-  const status = parseMandabemStatus(trackingResult?.resultado?.dados?.status)
+  const trackingData = trackingResult?.resultado?.dados
+  const status = parseMandabemStatus(trackingData?.status)
   if (status === null) {
+    // unknown status text (eg.: from Loggi/Jadlog), still save the tracking code below
     logger.warn(`No parsed fulfillment status for #${storeId} ${number}`, {
       trackingResult,
       data
     })
-    return
-  }
-  if (status && status !== order.fulfillment_status?.current) {
+  } else if (status && status !== order.fulfillment_status?.current) {
     await appSdk.apiRequest(
       storeId,
       `/orders/${order._id}/fulfillments.json`,
@@ -67,8 +69,8 @@ module.exports = async (
     )
     logger.info(`#${storeId} ${number} updated to ${status}`)
   }
-  const trackingId = trackingResult.resultado.dados.etiqueta
-  if (trackingId && !trackingId.includes(' ')) {
+  const trackingId = trackingData?.etiqueta && String(trackingData.etiqueta).trim()
+  if (shippingLine && trackingId && !trackingId.includes(' ')) {
     const trackingCodes = shippingLine.tracking_codes?.filter(({ code }) => {
       return code.toLowerCase() !== 'aguardando postagem'
     }) || []
