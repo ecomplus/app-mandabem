@@ -38,8 +38,7 @@ const debugAxiosError = error => {
   logger.error(err)
 }
 
-// Manda Bem services by carrier, all quoted on `valor_envio`
-const correiosServices = ['PAC', 'SEDEX', 'PACMINI']
+// Manda Bem services by carrier other than Correios, all quoted on `valor_envio`
 const carriers = {
   LOGGI: {
     name: 'Loggi',
@@ -66,6 +65,5 @@ const getServiceCarrier = (serviceName) => {
 module.exports = {
   getBestPackage,
   debugAxiosError,
-  correiosServices,
   getServiceCarrier
 }

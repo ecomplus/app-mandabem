@@ -1,7 +1,7 @@
 const { logger } = require('firebase-functions')
 const axios = require('axios')
 const qs = require('querystring')
-const { debugAxiosError, correiosServices } = require('../util')
+const { debugAxiosError, getServiceCarrier } = require('../util')
 
 module.exports = ({ appSdk, storeId, auth }, {
   mandaBemId,
@@ -42,7 +42,7 @@ module.exports = ({ appSdk, storeId, auth }, {
         data.forma_envio = shippingLine.app.service_name
         if (
           buyer?.doc_number &&
-          (buyer.registry_type === 'p' || !correiosServices.includes(data.forma_envio))
+          (buyer.registry_type === 'p' || getServiceCarrier(data.forma_envio).slug)
         ) {
           // Correios accepts CPF only, carriers (Loggi/Jadlog) also need the CNPJ
           data.cpf_destinatario = buyer.doc_number.replace(/\D/g, '')
